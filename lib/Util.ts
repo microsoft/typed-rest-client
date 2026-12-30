@@ -51,10 +51,18 @@ export function getUrl(resource: string, baseUrl?: string, queryParams?: IReques
  * @return {string} - Request's URL with Query Parameters appended/parsed.
  */
 function getUrlWithParsedQueryParams(requestUrl: string, queryParams: IRequestQueryParams): string {
-    const url: string  = requestUrl.replace(/\?$/g, ''); // Clean any extra end-of-string "?" character
-    const parsedQueryParams: string = qs.stringify(queryParams.params, buildParamsStringifyOptions(queryParams));
+    const fragmentIndex: number = requestUrl.indexOf('#');
+    const fragment: string = fragmentIndex < 0 ? '' : requestUrl.substring(fragmentIndex);
+    const url: string = (fragmentIndex < 0 ? requestUrl : requestUrl.substring(0, fragmentIndex))
+        .replace(/[?&]$/, ''); // Clean any extra end-of-string "?" or "&" character
+    const options = buildParamsStringifyOptions(queryParams);
+    let parsedQueryParams: string = qs.stringify(queryParams.params, options);
 
-    return `${url}${parsedQueryParams}`;
+    if (parsedQueryParams && url.indexOf('?') >= 0) {
+        parsedQueryParams = options.delimiter + parsedQueryParams.substring(1);
+    }
+
+    return `${url}${parsedQueryParams}${fragment}`;
 }
 
 /**
@@ -69,7 +77,7 @@ function buildParamsStringifyOptions(queryParams: IRequestQueryParams): any  {
         delimiter: (queryParams.options || {}).separator || '&',
         allowDots: (queryParams.options || {}).shouldAllowDots || false,
         arrayFormat: (queryParams.options || {}).arrayFormat || 'repeat',
-        encodeValuesOnly: (queryParams.options || {}).shouldOnlyEncodeValues || true
+        encodeValuesOnly: (queryParams.options || {}).shouldOnlyEncodeValues !== false
     }
 
     return options;
@@ -132,11 +140,23 @@ export function obtainContentCharset (response: IHttpClientResponse) : BufferEnc
   // |__ matches would be ['charset=utf-8', 'utf-8', index: 18, input: 'application/json; charset=utf-8']
   // |_____ matches[1] would have the charset :tada: , in our example it's utf-8
   // However, if the matches Array was empty or no charset found, 'utf-8' would be returned by default.
-  const nodeSupportedEncodings: BufferEncoding[] = ['ascii', 'utf8', 'utf16le', 'ucs2', 'base64', 'binary', 'hex'];
+  const nodeSupportedEncodings: BufferEncoding[] = ['ascii', 'utf8', 'utf16le', 'ucs2', 'base64', 'binary', 'hex', 'latin1'];
   const contentType: string = response.message.headers['content-type'] || '';
   const matches: (RegExpMatchArray|null) = contentType.match(/charset=([^;,\r\n]+)/i);
-  if (matches && matches[1] && nodeSupportedEncodings.indexOf(matches[1] as BufferEncoding) != -1) {
-    return matches[1] as BufferEncoding;
+  if (matches && matches[1]) {
+    // charset names are case-insensitive and may be quoted
+    let charset: string = matches[1].trim().replace(/^"|"$/g, '').toLowerCase();
+    if (charset === 'utf-16le') {
+      charset = 'utf16le';
+    } else if (charset === 'iso-8859-1') {
+      charset = 'latin1';
+    } else if (charset === 'us-ascii') {
+      charset = 'ascii';
+    }
+
+    if (nodeSupportedEncodings.indexOf(charset as BufferEncoding) != -1) {
+      return charset as BufferEncoding;
+    }
   }
 
   return 'utf-8';
