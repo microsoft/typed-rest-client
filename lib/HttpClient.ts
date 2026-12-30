@@ -131,7 +131,7 @@ export class HttpClient implements ifm.IHttpClient {
         let no_proxy: string = process.env[EnvironmentVariables.NO_PROXY];
         if (no_proxy) {
             this._httpProxyBypassHosts = [];
-            no_proxy.split(',').forEach(bypass => {
+            no_proxy.split(',').map(bypass => bypass.trim()).filter(bypass => bypass).forEach(bypass => {
                 this._httpProxyBypassHosts.push(util.buildProxyBypassRegexFromEnv(bypass));
             });
         }

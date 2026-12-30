@@ -803,4 +803,20 @@ describe('Http Redirect Tests with relative URLs', function () {
         let obj: any = JSON.parse(body);
         assert(obj.server === "other", "should have followed absolute redirect to other server");
     });
+
+    it('ignores empty entries and spaces in NO_PROXY', () => {
+        const previous: string = process.env['NO_PROXY'];
+        try {
+            process.env['NO_PROXY'] = 'internal.local, microsoft.com,';
+            const client: any = new httpm.HttpClient('typed-test-client-tests');
+            assert.strictEqual(client._isMatchInBypassProxyList(new URL('https://example.com')), false);
+            assert.strictEqual(client._isMatchInBypassProxyList(new URL('https://microsoft.com')), true);
+        } finally {
+            if (previous === undefined) {
+                delete process.env['NO_PROXY'];
+            } else {
+                process.env['NO_PROXY'] = previous;
+            }
+        }
+    });
 });
