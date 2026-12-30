@@ -68,9 +68,11 @@ export class HttpClientResponse implements ifm.IHttpClientResponse {
             }).on('end', async function() {
                 const buffer: Buffer = Buffer.concat(chunks);
                 if (isGzippedEncoded) { // Process GZipped Response Body HERE
-                    const gunzippedBody = await util.decompressGzippedContent(buffer, encodingCharset);
-
-                    resolve(gunzippedBody);
+                    try {
+                        resolve(await util.decompressGzippedContent(buffer, encodingCharset));
+                    } catch (err) {
+                        reject(err);
+                    }
                 } else {
                     resolve(buffer.toString(encodingCharset));
                 }
