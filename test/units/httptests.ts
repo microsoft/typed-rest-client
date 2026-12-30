@@ -803,4 +803,13 @@ describe('Http Redirect Tests with relative URLs', function () {
         let obj: any = JSON.parse(body);
         assert(obj.server === "other", "should have followed absolute redirect to other server");
     });
+
+    it('rejects readBody when a gzip response is not valid gzip', async () => {
+        nock('http://microsoft.com')
+            .get('/bad-gzip')
+            .reply(200, 'not gzip', { 'content-encoding': 'gzip' });
+        const res: httpm.HttpClientResponse = await new httpm.HttpClient('typed-test-client-tests').get('http://microsoft.com/bad-gzip');
+
+        await assert.rejects(res.readBody());
+    });
 });
