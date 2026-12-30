@@ -90,4 +90,32 @@ describe('Util Tests', function () {
         });
     });
 
+    describe('getUrl with query parameters', () => {
+        it('appends to an existing query string', () => {
+            let res: string = util.getUrl('items?x=1', 'https://h.com/api', { params: { a: 1 } });
+            assert.strictEqual(res, 'https://h.com/api/items?x=1&a=1');
+        });
+
+        it('places the query before the fragment', () => {
+            let res: string = util.getUrl('items#frag', 'https://h.com/api', { params: { a: 1 } });
+            assert.strictEqual(res, 'https://h.com/api/items?a=1#frag');
+        });
+
+        it('encodes keys when shouldOnlyEncodeValues is false', () => {
+            let res: string = util.getUrl('items', 'https://h.com/api', { params: { 'a b': 'c' }, options: { shouldOnlyEncodeValues: false } });
+            assert.strictEqual(res, 'https://h.com/api/items?a%20b=c');
+        });
+    });
+
+    describe('obtainContentCharset', () => {
+        const charsetOf = (value: string) =>
+            util.obtainContentCharset(<any>{ message: { headers: { 'content-type': `text/plain; charset=${value}` } } });
+
+        it('matches charset names case-insensitively and by alias', () => {
+            assert.strictEqual(charsetOf('UTF-16LE'), 'utf16le');
+            assert.strictEqual(charsetOf('ISO-8859-1'), 'latin1');
+            assert.strictEqual(charsetOf('"us-ascii"'), 'ascii');
+            assert.strictEqual(charsetOf('shift_jis'), 'utf-8');
+        });
+    });
 });
